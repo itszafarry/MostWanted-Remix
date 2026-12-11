@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/mostwanted-remix-banner.png" width="100%" alt="MostWanted Remix">
+<img src="banner/mostwanted-remix-banner.png" width="100%" alt="MostWanted Remix">
 
 # MostWanted Remix
 
