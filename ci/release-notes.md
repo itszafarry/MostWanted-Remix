@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/{{REPO}}/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="100" alt="MostWanted Remix">
+  <img src="banner/logo.png" width="100" alt="MostWanted Remix">
 </p><h1 align="center">MOSTWANTED REMIX</h1><p align="center">
   **Need for Speed: Most Wanted — Android Edition**
 </p><p align="center">

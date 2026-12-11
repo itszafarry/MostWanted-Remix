@@ -95,12 +95,12 @@ jobs:
 
       - name: Name the APK
         shell: bash
-        run: mv app/build/outputs/apk/release/app-release.apk "MostWanted-${{ steps.version.outputs.name }}.apk"
+        run: mv app/build/outputs/apk/release/app-release.apk "MostWanted-Remix-${{ steps.version.outputs.name }}.apk"
 
       - uses: actions/upload-artifact@v5
         with:
-          name: MostWanted-${{ steps.version.outputs.name }}
-          path: MostWanted-${{ steps.version.outputs.name }}.apk
+          name: MostWanted-Remix-${{ steps.version.outputs.name }}
+          path: MostWanted-Remix-${{ steps.version.outputs.name }}.apk
           if-no-files-found: error
 
       - name: Release notes
@@ -126,7 +126,7 @@ jobs:
         if: env.RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: Most Wanted for Android ${{ github.ref_name }}
+          name: MostWanted Remix for Android ${{ github.ref_name }}
           body_path: ${{ runner.temp }}/release-notes.md
           files: MostWanted-${{ steps.version.outputs.name }}.apk
           make_latest: true
