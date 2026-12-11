@@ -2,12 +2,13 @@
 <resources>
     <string name="app_name" translatable="false">MostWanted Remix</string>
     <string name="port_credit">Port by Rangga Casper</string>
+    <string name="fork_credit">Remix Edition by Itszafarry</string>
     <string name="donate">Donate</string>
     <string name="donate_url" translatable="false">https://sociabuzz.com/racas/tribe</string>
     <string name="credits">Credits</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="youtube" translatable="false">YouTube</string>
-    <string name="github_url" translatable="false">https://github.com/RanggaCasper</string>
+    <string name="github_url" translatable="false">https://github.com/itszafarry/MostWanted-Remix</string>
     <string name="youtube_url" translatable="false">https://youtube.com/c/@RanggaCasper</string>
     <string name="close">Close</string>
 
@@ -53,7 +54,7 @@
     <string name="import_failed">Import failed</string>
 
     <!-- add-on cars -->
-    <string name="mods_title">Most Wanted Mods Loader</string>
+    <string name="mods_title">MostWanted Remix Mods Loader</string>
     <string name="mods_language">Language</string>
     <string name="mods_subtitle">For Need for Speed: Most Wanted</string>
     <string name="mods_update_title">Update installed cars</string>

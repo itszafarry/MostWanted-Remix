@@ -21,7 +21,7 @@ import org.json.JSONObject;
 // given whatever it is.
 final class UpdateChecker {
     // owner/name of the GitHub repository that publishes this port's releases; empty asks nothing
-    static final String REPO = "RanggaCasper/MostWanted-Android";
+    static final String REPO = "itszafarry/MostWanted-Remix";
     private static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String TAG = "MostWantedUpdate";
     private static final int TIMEOUT_MS = 8000;
@@ -91,7 +91,13 @@ final class UpdateChecker {
         c.setRequestProperty("Accept", "application/vnd.github+json");
         c.setRequestProperty("User-Agent", "MostWanted-Android");
         try {
-            if (c.getResponseCode() != 200) return null;  // 404 when there is no release yet
+            int response = c.getResponseCode();
+
+            if (response == 404) return null;
+
+            if (response != 200) {
+                throw new Exception("GitHub API HTTP " + response);
+            }
             JSONObject j = new JSONObject(read(c.getInputStream()));
             Release r = new Release();
             r.tag = j.getString("tag_name");
@@ -101,7 +107,8 @@ final class UpdateChecker {
             JSONArray assets = j.optJSONArray("assets");
             for (int i = 0; assets != null && i < assets.length(); i++) {
                 JSONObject a = assets.getJSONObject(i);
-                if (a.optString("name").toLowerCase().endsWith(".apk")) {
+                if (a.optString("name").equalsIgnoreCase(
+                        "MostWanted-Remix-" + r.tag.replaceFirst("^v", "") + "-release.apk")) {
                     r.apk = a.optString("browser_download_url", null);
                     break;
                 }
@@ -144,29 +151,49 @@ final class UpdateChecker {
 
     // dotted numbers, "v" and anything after "-" left out: v1.2.10 > 1.2.9, 1.0 == 1.0.0
     static int compare(String a, String b) {
-        int[] x = parts(a), y = parts(b);
+        if (a == null) a = "0";
+        if (b == null) b = "0";
+
+        a = a.trim().replaceFirst("^[vV]", "");
+        b = b.trim().replaceFirst("^[vV]", "");
+
+        String[] ax = a.split("-", 2);
+        String[] bx = b.split("-", 2);
+
+        int[] x = parts(ax[0]);
+        int[] y = parts(bx[0]);
+
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length ? x[i] : 0, q = i < y.length ? y[i] : 0;
+            int p = i < x.length ? x[i] : 0;
+            int q = i < y.length ? y[i] : 0;
+
             if (p != q) return Integer.compare(p, q);
         }
+
+        // Stable release is newer than prerelease
+        if (ax.length == 1 && bx.length > 1) return 1;
+        if (ax.length > 1 && bx.length == 1) return -1;
+
+        if (ax.length > 1 && bx.length > 1) {
+            return ax[1].compareTo(bx[1]);
+        }
+
         return 0;
     }
 
     private static int[] parts(String v) {
-        if (v == null) return new int[0];
-        v = v.trim();
-        if (v.startsWith("v") || v.startsWith("V")) v = v.substring(1);
-        int dash = v.indexOf('-');
-        if (dash >= 0) v = v.substring(0, dash);
         String[] s = v.split("\\.");
         int[] n = new int[s.length];
+
         for (int i = 0; i < s.length; i++) {
             try {
-                n[i] = Integer.parseInt(s[i].replaceAll("\\D.*", ""));
+                n[i] = Integer.parseInt(s[i]);
             } catch (NumberFormatException e) {
                 n[i] = 0;
             }
         }
+
         return n;
     }
+
 }

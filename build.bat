@@ -71,7 +71,11 @@ rem ---------------------------------------------------------------- Android
 echo [5/5] APK: the game code for arm64, 30 to 90 minutes the first time
 if not exist local.properties echo sdk.dir=%ANDROID_HOME:\=/%> local.properties
 rem GRADLE_ARGS: more for Gradle, as the release workflow's -PversionCode and -PversionName
-call gradlew.bat assembleRelease %GRADLE_ARGS% || goto :fail
+if /I "%BUILD_TYPE%"=="debug" (
+    call gradlew.bat assembleDebug %GRADLE_ARGS% || goto :fail
+) else (
+    call gradlew.bat assembleRelease %GRADLE_ARGS% || goto :fail
+)
 
 echo.
 echo   %GAME_TITLE% for Android built.
