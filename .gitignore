@@ -1,33 +1,36 @@
-# build
+
+# Build outputs
 /out/
 /build/
+/app/build/
+/app/.cxx/
 *.zip
 *.pdb
 *.exe
 *.obj
 *.o
+*.so
+*.apk
+*.aab
 
-# Android build: Gradle's caches, the native build, SDL cloned by Gradle, the SDK path
+# Gradle and Android local configuration
 /.gradle/
-/app/build/
-/app/.cxx/
-/third_party/
 /local.properties
+.gradle/
+.cxx/
 
-# Cache files
-__pycache__/
-
-# recompiled code, derived from the game
+# Third-party dependencies and generated code
+/third_party/
 /generated/
 
-# user's own game files
+# User-owned game files and assets
 /assets/
 /iso/
 /Iso/
 /extracted/
 /mods/
 
-# runtime files
+# Runtime data
 mostwanted.toml
 android.toml
 layout.toml
@@ -36,14 +39,35 @@ layout.toml
 /hdd/
 /CrashDumps/
 
-# editors
+# Editors and IDEs
 .vs/
 .vscode/
 .idea/
 
-# Local temporary folder
-.local
+# Python cache
+__pycache__/
+*.py[cod]
 
-# livery studio
+# Local temporary files
+.local
+*.tmp
+*.temp
+*.bak
+*.swp
+*.orig
+
+# Signing keys and credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+rclone.conf
+.env
+.env.*
+!.env.example
+
+# Livery studio
 /studio/
-/assets/default.xbe
