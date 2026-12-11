@@ -1,4 +1,4 @@
-package com.racas.mostwanted;
+package com.itszafarry.mostwantedremix;
 
 import android.app.Activity;
 import android.app.AlertDialog;

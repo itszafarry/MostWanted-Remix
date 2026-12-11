@@ -1,4 +1,4 @@
-package com.racas.mostwanted;
+package com.itszafarry.mostwantedremix;
 
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;

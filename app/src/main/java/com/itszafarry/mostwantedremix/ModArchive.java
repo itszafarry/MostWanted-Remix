@@ -1,4 +1,4 @@
-package com.racas.mostwanted;
+package com.itszafarry.mostwantedremix;
 
 import me.zhanghai.android.libarchive.Archive;
 import me.zhanghai.android.libarchive.ArchiveEntry;
