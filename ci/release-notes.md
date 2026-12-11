@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="banner/logo.png" width="100" alt="MostWanted Remix">
+  <img src="https://ik.imagekit.io/zafarry/MostWanted/Logo.png" width="100" alt="MostWanted Remix">
 </p><h1 align="center">MOSTWANTED REMIX</h1><p align="center">
   **Need for Speed: Most Wanted — Android Edition**
 </p><p align="center">
