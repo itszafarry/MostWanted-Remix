@@ -54,6 +54,16 @@ jobs:
         shell: cmd
         run: call "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" --install "platforms;android-34" "ndk;%NDK_VERSION%" "cmake;%CMAKE_VERSION%" >nul
 
+      - name: Cache NDK/CMake build
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            app/build/intermediates/cxx
+          key: ${{ runner.os }}-native-${{ env.NDK_VERSION }}-${{ env.CMAKE_VERSION }}-${{ hashFiles('**/CMakeLists.txt', 'app/src/main/cpp/**', 'app/build.gradle*', 'build.gradle*', 'gradle.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-native-${{ env.NDK_VERSION }}-${{ env.CMAKE_VERSION }}-
+
       - name: Install rclone
         shell: pwsh
         run: choco install rclone --yes --no-progress
