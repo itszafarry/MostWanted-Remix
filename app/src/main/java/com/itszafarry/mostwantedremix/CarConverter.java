@@ -83,14 +83,14 @@ final class CarConverter {
         final Map<String, byte[]> files = new LinkedHashMap<>();  // paths under the mods folder
         final List<String> addons = new ArrayList<>(), replaced = new ArrayList<>();
     }
-    
+
     private static final Pattern WANTED = Pattern.compile(
             "(.*/)?([^/]+/(geometry|textures)\\.bin|cartypeinfo[^/]*\\.bin"
             + "|dbmodelparts[^/]*\\.bin|previnyl[^/]*\\.bin|vinyls?[^/]*\\.bin"
             + "|[^/]*\\.nfsms|[^/]*\\.end"
             + "|secondary_logo_[^/]*\\.dds)",
             Pattern.CASE_INSENSITIVE);
-    
+
     static boolean wanted(String path) {
         String p = path.replace('\\', '/').toLowerCase(Locale.ROOT);
         return WANTED.matcher(p).matches()
@@ -873,32 +873,22 @@ final class CarConverter {
     private static final Pattern ATTACHMENT = Pattern.compile("(.*_)(KIT\\d\\d|STYLE\\d\\d)_ATTACHMENT\\d_([A-E])");
 
     private static boolean mergeAttachments(List<Solid> solids, Consumer<String> log) {
-        List<Solid> sorted = new ArrayList<>(solids);
-        sorted.sort(Comparator.comparing((Solid x) -> x.name));
-        Map<String, Solid> byName = new HashMap<>();
-        for (Solid x : solids) byName.put(x.name, x);
-        int merged = 0, dropped = 0;
-        for (Solid part : sorted) {
+        int preserved = 0;
+
+        for (Solid part : solids) {
             Matcher m = ATTACHMENT.matcher(part.name);
-            if (!m.matches()) continue;
-            if (m.group(2).startsWith("STYLE")) {
-                solids.remove(part);
-                dropped++;
-                continue;
-            }
-            String target = m.group(1) + m.group(2) + "_BODY_" + m.group(3);
-            Solid body = byName.get(target);
-            if (body == null) {
-                renameSolid(part, target);
-                byName.put(target, part);
-                merged++;
-            } else if (mergeSolid(body, part) || fitMerge(body, part)) {
-                solids.remove(part);
-                merged++;
+            if (m.matches()) {
+                preserved++;
             }
         }
-        if (merged + dropped > 0) log.accept("geometry: " + merged + " attachments into bodies, " + dropped + " left out");
-        return merged + dropped > 0;
+
+        if (preserved > 0) {
+            log.accept("geometry: " + preserved
+                    + " addon attachments preserved as separate solids");
+        }
+
+        // Jangan hapus STYLE atau gabungkan KIT secara otomatis.
+        return false;
     }
 
     // a body and an attachment over a solid's 16 bit vertex count together: both thinned by as much till they fit. Left
