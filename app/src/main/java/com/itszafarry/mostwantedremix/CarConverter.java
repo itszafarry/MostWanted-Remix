@@ -83,15 +83,18 @@ final class CarConverter {
         final Map<String, byte[]> files = new LinkedHashMap<>();  // paths under the mods folder
         final List<String> addons = new ArrayList<>(), replaced = new ArrayList<>();
     }
-
+    
     private static final Pattern WANTED = Pattern.compile(
-            "(.*/)?([^/]+/(geometry|textures)\\.bin|cartypeinfo[^/]*\\.bin|[^/]*\\.nfsms|[^/]*\\.end"
-            + "|secondary_logo_[^/]*\\.dds)");
-
-    // an archive's files worth keeping for convert, its paths with / in them
+            "(.*/)?([^/]+/(geometry|textures)\\.bin|cartypeinfo[^/]*\\.bin"
+            + "|dbmodelparts[^/]*\\.bin|previnyl[^/]*\\.bin|vinyls?[^/]*\\.bin"
+            + "|[^/]*\\.nfsms|[^/]*\\.end"
+            + "|secondary_logo_[^/]*\\.dds)",
+            Pattern.CASE_INSENSITIVE);
+    
     static boolean wanted(String path) {
         String p = path.replace('\\', '/').toLowerCase(Locale.ROOT);
-        return WANTED.matcher(p).matches() && !p.substring(p.lastIndexOf('/') + 1).contains("uninstall");
+        return WANTED.matcher(p).matches()
+                && !p.substring(p.lastIndexOf('/') + 1).contains("uninstall");
     }
 
     // bytes
