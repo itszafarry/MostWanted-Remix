@@ -84,6 +84,8 @@ final class ModInstaller {
                 k.geometry = new File(d, GEOMETRY);
                 k.textures = new File(d, TEXTURES);
                 File script = new File(d, SCRIPT), logo = new File(d, LOGO);
+                File dbmp = new File(d, "dbmodelparts.bin");
+                if (dbmp.exists()) k.dbmp = Files.readAllBytes(dbmp.toPath());
                 if (script.exists()) k.script = Files.readAllBytes(script.toPath());
                 if (logo.exists()) k.logo = Files.readAllBytes(logo.toPath());
                 if (k.geometry.exists() && k.textures.exists()) out.add(k);
@@ -169,6 +171,9 @@ final class ModInstaller {
         new File(dir, LOGO).delete();
         write(new File(dir, GEOMETRY), pack.geometry);
         write(new File(dir, TEXTURES), pack.textures);
+        if (pack.dbmp != null) {
+            write(new File(dir, "dbmodelparts.bin"), pack.dbmp);
+        }
         if (pack.script != null) write(new File(dir, SCRIPT), pack.script);
         if (pack.logo != null) write(new File(dir, LOGO), pack.logo);
         write(new File(dir, INFO), (pack.car + "\n" + pack.title + "\n" + pack.manufacturer + "\n" + pack.logoWidth + "\n"
@@ -195,7 +200,7 @@ final class ModInstaller {
 
     // what the garage's cars were last built with. A converter fix that kept cars need too bumps it (2: reflection flags by
     // shader, fitGeometry), and the Mods Loader offers to build them again once
-    static final int BUILD = 2;
+    static final int BUILD = 3;
     private static final String BUILT = ".built";
 
     static boolean outdated() {

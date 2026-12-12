@@ -69,6 +69,7 @@ final class CarConverter {
         String car, title, manufacturer;
         byte[] geometry, textures, script, logo;  // script and logo may be null
         int logoWidth, logoHeight, logoFormat;
+        byte[] dbmp;
     }
 
     // a kept car for build: its two big files by path
@@ -77,6 +78,7 @@ final class CarConverter {
         File geometry, textures;
         byte[] script, logo;
         int logoWidth, logoHeight, logoFormat;
+        byte[] dbmp;
     }
 
     static final class Built {
@@ -2435,6 +2437,8 @@ final class CarConverter {
         for (int i = 0; i < rows; i++)
             if ((g[parts[2] + i * 14 + 7] & 255) == template) run.add(g, parts[2] + i * 14, 14);
         byte[] one = run.bytes();
+
+        // Read and inspect each add-on car's DBMP.
         hideExtraParts(g, sub, one, log);
         Buf newRows = new Buf(), newHashes = new Buf();
         for (int i = 0; i < cars.size(); i++) {
@@ -2477,15 +2481,155 @@ final class CarConverter {
         return g;
     }
 
+
+    private static final class Dbmp {
+        final List<String> parts = new ArrayList<>();
+        final Set<String> names = new LinkedHashSet<>();
+    }
+
+    private static Dbmp readDbmp(byte[] data, String car) throws Failure {
+        if (data == null || data.length < 32
+                || !new String(data, 0, 4, StandardCharsets.US_ASCII).equals("gMpB")) {
+            throw new Failure(Failure.Reason.UNSUPPORTED, "invalid DBMP header");
+        }
+
+        String raw = new String(data, StandardCharsets.ISO_8859_1);
+        int start = raw.indexOf("RAWW");
+
+        if (start < 0) {
+            throw new Failure(Failure.Reason.UNSUPPORTED, "DBMP RAWW block not found");
+        }
+
+        Dbmp result = new Dbmp();
+        Pattern pattern = Pattern.compile(
+                "(?i)" + Pattern.quote(car) + "(?:_[A-Z0-9]+)+");
+
+        Matcher matcher = pattern.matcher(raw);
+
+        while (matcher.find()) {
+            String name = matcher.group().toUpperCase(Locale.ROOT);
+
+            if (result.names.add(name)) {
+                result.parts.add(name);
+            }
+        }
+
+        if (result.parts.isEmpty()) {
+            throw new Failure(Failure.Reason.UNSUPPORTED,
+                    "no " + car + " part names in DBMP");
+        }
+
+        return result;
+    }
+
+
+    private static boolean hasPartGeometry(List<Solid> solids, String part) {
+        String target = part.toUpperCase(Locale.ROOT);
+
+        for (Solid solid : solids) {
+            String name = solid.name.toUpperCase(Locale.ROOT);
+
+            if (name.equals(target)
+                    || name.startsWith(target + "_")
+                    || target.startsWith(name + "_")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void inspectDbmpGeometry(
+            Dbmp dbmp, List<Solid> solids, String car,
+            Consumer<String> log) {
+
+        int found = 0;
+        int missing = 0;
+
+        for (String part : dbmp.parts) {
+            if (hasPartGeometry(solids, part)) {
+                found++;
+                log.accept("PART OK: " + part);
+            } else {
+                missing++;
+            }
+        }
+
+        log.accept("DBMP geometry " + car
+                + ": " + found + " matched, "
+                + missing + " unmatched");
+    }
+
+
+
     private static final Pattern EXTRA_PART = Pattern.compile("_KIT0[1-9]|_STYLE\\d\\d");
 
     // the mod has one body: other kits' and hoods' parts name models it does not have. Slot 0xFF is no slot: the records
     // stay in their place in the table, which is searched by car
-    private static void hideExtraParts(byte[] g, Map<Integer, int[]> sub,
-        byte[] rows, Consumer<String> log) {
-        log.accept("parts: hideExtraParts disabled; all part records preserved ("
-                + rows.length / 14 + ")");
+
+    private static void hideExtraParts(
+            byte[] g, Map<Integer, int[]> sub,
+            byte[] rows, Consumer<String> log) {
+
+        int[] parts = sub.get(0x34604);
+        int[] strings = sub.get(0x34606);
+        int[] models = sub.get(0x3460A);
+
+        if (parts == null || strings == null || models == null) {
+            log.accept("parts: required GLOBAL tables missing");
+            return;
+        }
+
+        int stringStart = strings[2];
+        int stringEnd = stringStart + strings[1];
+        int modelStart = models[2];
+        int modelSize = models[1];
+
+        int hidden = 0;
+        int checked = 0;
+
+        for (int at = 0; at + 14 <= rows.length; at += 14) {
+            int modelIndex = u16(rows, at + 12);
+
+            if ((long) modelIndex * 24 + 24 > modelSize) {
+                continue;
+            }
+
+            int model = modelStart + modelIndex * 24;
+            int flag = g[model] & 255;
+            int base = u16(g, model + 2);
+
+            if (flag == 0 || base == 0xFFFF) {
+                continue;
+            }
+
+            long stringOffset = (long) base * 4;
+
+            if (stringOffset >= strings[1]) {
+                continue;
+            }
+
+            int nameStart = stringStart + (int) stringOffset;
+            int nameEnd = nameStart;
+
+            while (nameEnd < stringEnd && g[nameEnd] != 0) {
+                nameEnd++;
+            }
+
+            String name = latin(g, nameStart, nameEnd - nameStart);
+            checked++;
+
+            if (EXTRA_PART.matcher(name).find()) {
+                rows[at + 4] = (byte) 0xFF;
+                hidden++;
+            }
+        }
+
+        log.accept("parts: " + hidden
+                + " unavailable KIT/STYLE options hidden ("
+                + checked + " checked)");
     }
+
 
     // the boot's bundle of small files (0x1C7B10), which the game takes before the disc: hash, place, two sizes, an
     // address it keeps. Each on 16 bytes
@@ -2673,6 +2817,16 @@ final class CarConverter {
             byte[] raw = mod.get(ci);
             Matcher m = Pattern.compile(Pattern.quote(car) + "\0([A-Z0-9 ]+)\0").matcher(latin(raw, 0, raw.length));
             if (m.find()) pack.manufacturer = m.group(1);
+        }
+        String dbmpPath = findFile(mod, "dbmodelparts[^/]*\\.bin");
+        if (dbmpPath != null) {
+            pack.dbmp = mod.get(dbmpPath);
+            log.accept("DBMP: found " + pack.dbmp.length + " bytes");
+
+            Dbmp dbmp = readDbmp(pack.dbmp, car);
+            inspectDbmpGeometry(dbmp, solids, car, log);
+        } else {
+            log.accept("DBMP: not found; using fallback part table");
         }
         String script = findScript(mod, car);
         if (script != null) pack.script = mod.get(script);
