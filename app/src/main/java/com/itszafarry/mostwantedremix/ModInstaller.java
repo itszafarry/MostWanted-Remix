@@ -244,8 +244,13 @@ final class ModInstaller {
                     for (CarConverter.Kept k : kept) CarConverter.fitGeometry(disc, k.geometry, log);
                     built = CarConverter.build(disc, kept, work, log);
                 }
-                for (Map.Entry<String, byte[]> e : built.files.entrySet())
-                    if (e.getValue() != null) write(new File(work, e.getKey().replace('/', '_')), e.getValue());
+                for (Map.Entry<String, byte[]> e : built.files.entrySet()) {
+                    if (e.getValue() != null) {
+                        File output = new File(work, e.getKey().replace('/', '_'));
+                        write(output, e.getValue());
+                        log.accept("PREPARED | " + e.getKey() + " | " + output.length() + " bytes");
+                    }
+                }
             }
             stopGame(context);
             Set<String> before = listedKeys();
@@ -254,11 +259,43 @@ final class ModInstaller {
                 File nfs = new File(dir, "NFS");
                 if (!nfs.isDirectory() && !nfs.mkdirs()) throw new IOException("cannot write to " + nfs);
                 for (String name : built.files.keySet()) {
-                    if (!name.equals(ZDIR)) move(new File(work, name.replace('/', '_')), new File(dir, name));
+                    if (name.equals(ZDIR)) continue;
+                
+                    File from = new File(work, name.replace('/', '_'));
+                    File to = new File(dir, name);
+                    long expected = from.length();
+                
+                    try {
+                        move(from, to);
+                
+                        if (!to.isFile() || to.length() != expected)
+                            throw new IOException("Output verification failed: " + name);
+                
+                        log.accept("INSTALLED | " + name + " | " + to.length() + " bytes");
+                    } catch (IOException e) {
+                        log.accept("FAILED | " + name + " | " + e.getMessage());
+                        throw e;
+                    }
                 }
             }
             noteRemoved(before, listedKeys());
-            if (built != null) move(new File(work, ZDIR.replace('/', '_')), new File(dir, ZDIR));
+            if (built != null) {
+                File from = new File(work, ZDIR.replace('/', '_'));
+                File to = new File(dir, ZDIR);
+                long expected = from.length();
+            
+                try {
+                    move(from, to);
+            
+                    if (!to.isFile() || to.length() != expected)
+                        throw new IOException("ZDIR verification failed");
+            
+                    log.accept("INSTALLED | " + ZDIR);
+                } catch (IOException e) {
+                    log.accept("FAILED | " + ZDIR + " | " + e.getMessage());
+                    throw e;
+                }
+            }
             write(new File(new File(dir, GARAGE), BUILT), (BUILD + "\n").getBytes(StandardCharsets.US_ASCII));
         } finally {
             File[] left = work.listFiles();

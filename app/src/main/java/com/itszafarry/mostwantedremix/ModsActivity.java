@@ -738,44 +738,100 @@ public class ModsActivity extends Activity {
         }
     }
 
-    private void install(String name, File file) {
-        dialog = progress(name, R.string.mods_converting, false);  // nothing stops halfway from here
-        new Thread(() -> {
-            ModInstaller.Installed result = null;
-            String error = null;
-            try {
-                result = ModInstaller.install(this, file, null, line -> {
-                    Log.i(TAG, line);
-                    // a pack takes minutes: which car it has got to
-                    if (line.startsWith("car ") || line.startsWith("pack "))
-                        runOnUiThread(() -> progressText.setText(line.substring(line.indexOf(' ') + 1)));
-                    else if (line.startsWith("read "))
-                        runOnUiThread(() -> progressText.setText(getString(R.string.mods_reading_files, line.substring(5))));
-                });
-            } catch (CarConverter.Failure e) {
-                Log.w(TAG, "convert", e);
-                error = explain(e);
-            } catch (ModArchive.Unsupported e) {
-                error = getString(R.string.mods_bad_archive, e.getMessage());
-            } catch (OutOfMemoryError e) {
-                error = getString(R.string.mods_too_big);
-            } catch (Exception e) {
-                Log.w(TAG, "install", e);
-                error = getString(R.string.mods_error, String.valueOf(e.getMessage()));
-            } finally {
-                if (result == null) keepFailed(file, name);
-                file.delete();
-            }
-            ModInstaller.Installed done = result;
-            String why = error;
-            runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                dialog.dismiss();
-                showInstalled();
-                if (done != null) tellDone(done);
-                else if (why != null) tell(R.string.mods_failed, why);
+private void install(String name, File file) {
+    dialog = progress(name, R.string.mods_converting, false);
+
+    new Thread(() -> {
+        ModInstaller.Installed result = null;
+        String error = null;
+        StringBuilder installLog = new StringBuilder();
+
+        installLog.append("MOSTWANTED REMIX - INSTALL LOG\n");
+        installLog.append("Archive: ").append(name).append("\n\n");
+
+        try {
+            result = ModInstaller.install(this, file, null, line -> {
+                Log.i(TAG, line);
+
+                synchronized (installLog) {
+                    installLog.append(line).append('\n');
+                }
+
+                if (line.startsWith("car ") || line.startsWith("pack ")) {
+                    runOnUiThread(() ->
+                            progressText.setText(line.substring(line.indexOf(' ') + 1)));
+                } else if (line.startsWith("read ")) {
+                    runOnUiThread(() ->
+                            progressText.setText(getString(
+                                    R.string.mods_reading_files, line.substring(5))));
+                }
             });
-        }, "ModInstall").start();
+
+            installLog.append("\nRESULT: SUCCESS\n");
+
+        } catch (CarConverter.Failure e) {
+            Log.w(TAG, "convert", e);
+            error = explain(e);
+            installLog.append("\nFAILED | ").append(error).append('\n');
+
+        } catch (ModArchive.Unsupported e) {
+            error = getString(R.string.mods_bad_archive, e.getMessage());
+            installLog.append("\nFAILED | ").append(error).append('\n');
+
+        } catch (OutOfMemoryError e) {
+            error = getString(R.string.mods_too_big);
+            installLog.append("\nFAILED | ").append(error).append('\n');
+
+        } catch (Exception e) {
+            Log.w(TAG, "install", e);
+            error = getString(R.string.mods_error, String.valueOf(e.getMessage()));
+            installLog.append("\nFAILED | ").append(error).append('\n');
+
+        } finally {
+            if (result == null) keepFailed(file, name);
+            file.delete();
+        }
+
+        String logText;
+        synchronized (installLog) {
+            logText = installLog.toString();
+        }
+
+        saveInstallLog(logText);
+
+        ModInstaller.Installed done = result;
+        String why = error;
+
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+
+            dialog.dismiss();
+            showInstalled();
+
+            if (done != null) tellDone(done, logText);
+            else if (why != null) tell(R.string.mods_failed, why);
+        });
+
+    }, "ModInstall").start();
+}
+
+private void saveInstallLog(String content) {
+    File logFile = new File(ModInstaller.modsDir(), "install-log.txt");
+
+    try {
+        File parent = logFile.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new java.io.IOException("Cannot create mods directory");
+        }
+
+        java.nio.file.Files.write(
+                    logFile.toPath(),
+                    content.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+            );
+    
+        } catch (Exception e) {
+            Log.e(TAG, "Cannot save install log", e);
+        }
     }
 
     private String explain(CarConverter.Failure e) {
@@ -786,15 +842,44 @@ public class ModsActivity extends Activity {
         }
     }
 
-    private void tellDone(ModInstaller.Installed r) {
-        StringBuilder msg = new StringBuilder(r.done.size() == 1 ? getString(R.string.mods_done_addon, r.done.get(0))
-                : getString(R.string.mods_done_pack, r.done.size()));
-        if (!r.failed.isEmpty()) msg.append("\n\n").append(getString(R.string.mods_pack_failed, android.text.TextUtils.join(", ", r.failed)));
+    private void tellDone(ModInstaller.Installed r, String logText) {
+        StringBuilder msg = new StringBuilder(
+                r.done.size() == 1
+                        ? getString(R.string.mods_done_addon, r.done.get(0))
+                        : getString(R.string.mods_done_pack, r.done.size())
+        );
+    
+        if (!r.failed.isEmpty()) {
+            msg.append("\n\n").append(
+                    getString(R.string.mods_pack_failed,
+                            android.text.TextUtils.join(", ", r.failed))
+            );
+        }
+    
         dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.mods_done)
                 .setMessage(msg)
                 .setPositiveButton(R.string.mods_play, (d, w) -> play())
+                .setNeutralButton("View Install Log", (d, w) -> showInstallLog(logText))
                 .setNegativeButton(R.string.close, null)
+                .show();
+    }
+    
+    private void showInstallLog(String content) {
+        android.widget.TextView view = new android.widget.TextView(this);
+        view.setText(content);
+        view.setTextSize(12);
+        view.setTextIsSelectable(true);
+        view.setPadding(dp(16), dp(12), dp(16), dp(12));
+        view.setTypeface(android.graphics.Typeface.MONOSPACE);
+    
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(view);
+    
+        new AlertDialog.Builder(this)
+                .setTitle("Install Log")
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
 
