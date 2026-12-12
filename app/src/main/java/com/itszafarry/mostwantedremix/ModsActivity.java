@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -866,20 +868,35 @@ private void saveInstallLog(String content) {
     }
     
     private void showInstallLog(String content) {
-        android.widget.TextView view = new android.widget.TextView(this);
+        TextView view = new TextView(this);
         view.setText(content);
         view.setTextSize(12);
         view.setTextIsSelectable(true);
         view.setPadding(dp(16), dp(12), dp(16), dp(12));
         view.setTypeface(android.graphics.Typeface.MONOSPACE);
     
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        ScrollView scroll = new ScrollView(this);
         scroll.addView(view);
     
         new AlertDialog.Builder(this)
                 .setTitle("Install Log")
                 .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton("Copy Log", (d, w) -> {
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+    
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(
+                                ClipData.newPlainText("Install Log", content)
+                        );
+                        android.widget.Toast.makeText(
+                                this,
+                                "Install log copied!",
+                                android.widget.Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                })
+                .setPositiveButton("Close", null)
                 .show();
     }
 
