@@ -2488,21 +2488,10 @@ final class CarConverter {
 
     // the mod has one body: other kits' and hoods' parts name models it does not have. Slot 0xFF is no slot: the records
     // stay in their place in the table, which is searched by car
-    private static void hideExtraParts(byte[] g, Map<Integer, int[]> sub, byte[] rows, Consumer<String> log) {
-        int[] strings = sub.get(0x34606), uses = sub.get(0x3460A);
-        int hidden = 0;
-        for (int at = 0; at + 14 <= rows.length; at += 14) {
-            int um = u16(rows, at + 0xC);
-            if (um * 24 >= uses[1]) continue;
-            int flag = g[uses[2] + um * 24] & 255, base = u16(g, uses[2] + um * 24 + 2);
-            if (flag == 0 || base == 0xFFFF) continue;
-            String name = text(g, strings[2] + base * 4, strings[2] + strings[1]);
-            if (EXTRA_PART.matcher(name).lookingAt()) {
-                rows[at + 4] = (byte) 0xFF;
-                hidden++;
-            }
-        }
-        log.accept("parts: " + hidden + " of " + rows.length / 14 + " other kits' hidden");
+    private static void hideExtraParts(byte[] g, Map<Integer, int[]> sub,
+        byte[] rows, Consumer<String> log) {
+        log.accept("parts: hideExtraParts disabled; all part records preserved ("
+                + rows.length / 14 + ")");
     }
 
     // the boot's bundle of small files (0x1C7B10), which the game takes before the disc: hash, place, two sizes, an
